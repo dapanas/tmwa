@@ -535,6 +535,9 @@ def build_config():
     login_conf.opt('admin_pass', AccountPass, '{}')
     login_conf.opt('ladminallowip', IpSet, '{}')
     login_conf.opt('new_account', bool, 'false')
+    # Shortest password accepted for a new account (created with the _M/_F suffix)
+    # or a password change. Existing passwords still log in. AccountPass holds at most 23 characters.
+    login_conf.opt('min_new_password_length', u16, '8', min='4', max='23')
     login_conf.opt('login_port', u16, '6901', min='1024')
     login_conf.opt('account_filename', RString, lit('save/account.txt'))
     login_conf.opt('gm_account_filename', RString, lit('save/gm_account.txt'))
