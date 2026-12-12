@@ -22,6 +22,11 @@
 //    You should have received a copy of the GNU General Public License
 //    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+#include <sys/random.h>
+
+#include <cerrno>
+#include <cstdint>
+
 #include "../compat/fun.hpp"
 #include "../compat/nullpo.hpp"
 
@@ -515,6 +520,67 @@ void builtin_rand(ScriptState *st)
         int range = conv_num(st, &AARG(0));
         push_int<ScriptDataInt>(st->stack, range <= 0 ? 0 : random_::to(range));
     }
+}
+
+/*==========================================
+ * securerand(n): an unpredictable integer in [0, n).
+ *
+ * Unlike rand, this reads the kernel's CSPRNG on every call, so earlier
+ * results say nothing about later ones. It does not touch random_::generate.
+ * Use it for values that must not be guessed (tokens, receipts).
+ *------------------------------------------
+ */
+static
+bool secure_random_u32(uint32_t *out)
+{
+    unsigned char buf[sizeof(*out)];
+    size_t got = 0;
+    while (got < sizeof(buf))
+    {
+        ssize_t rv = getrandom(buf + got, sizeof(buf) - got, 0);
+        if (rv <= 0)
+        {
+            if (rv < 0 && errno == EINTR)
+                continue;
+            return false;
+        }
+        got += static_cast<size_t>(rv);
+    }
+    uint32_t value = 0;
+    for (unsigned char byte : buf)
+        value = value << 8 | byte;
+    *out = value;
+    return true;
+}
+
+static
+void builtin_securerand(ScriptState *st)
+{
+    int range = conv_num(st, &AARG(0));
+    if (range <= 0)
+    {
+        PRINTF("builtin_securerand: range %d is not positive\n"_fmt, range);
+        push_int<ScriptDataInt>(st->stack, 0);
+        return;
+    }
+
+    // Rejection sampling: values below 2**32 % bound would make the low
+    // results more likely than the rest, so they are drawn again.
+    uint32_t bound = range;
+    uint32_t reject_below = -bound % bound;
+    uint32_t value = 0;
+    do
+    {
+        if (!secure_random_u32(&value))
+        {
+            // Never fall back to a predictable generator: stop the script.
+            PRINTF("builtin_securerand: getrandom failed (errno %d)\n"_fmt, errno);
+            st->state = ScriptEndState::END;
+            return;
+        }
+    }
+    while (value < reject_below);
+    push_int<ScriptDataInt>(st->stack, value % bound);
 }
 
 /*==========================================
@@ -5648,6 +5714,7 @@ BuiltinFunction builtin_functions[] =
     BUILTIN(close2, ""_s, '\0'),
     BUILTIN(menu, "sL**"_s, '\0'),
     BUILTIN(rand, "i?"_s, 'i'),
+    BUILTIN(securerand, "i"_s, 'i'),
     BUILTIN(isat, "Mxy"_s, 'i'),
     BUILTIN(warp, "Mxy"_s, '\0'),
     BUILTIN(areawarp, "MxyxyMxy"_s, '\0'),
