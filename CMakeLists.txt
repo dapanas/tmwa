@@ -104,16 +104,24 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ggdb")
 # Vendor Name: String (no newlines, no parentheses)
 # This is usually one word, and does not (usually) change over time.
 # (Examples: Gentoo, Debian, Fedora, Ubuntu)
-set(VENDOR_NAME Vanilla)
+set(VENDOR_NAME Carmana)
 # Vendor Point: Integer (max value 65535)
 # This is intended to be the "packaging revision number", assuming that's
 # an integer. At a minimum, please try to make it nonzero if you have
 # any non-upstream patches (unconditionally nonzero is also okay).
 # (If your revision 0 package has patches ... please be nicer to upstream)
-set(VENDOR_POINT 0)
+set(VENDOR_POINT 5)
 # URL where the source may be found (after searching for version number).
 # See AGPLv3 section 13
-set(VENDOR_SOURCE https://git.themanaworld.org/tmw/tmwa)
+# This build carries patches, so the upstream URL is not where its source is:
+# it comes from the environment variable TMWA_VENDOR_SOURCE at configure time.
+if(NOT "$ENV{TMWA_VENDOR_SOURCE}" STREQUAL "")
+  set(VENDOR_SOURCE "$ENV{TMWA_VENDOR_SOURCE}")
+else()
+  set(VENDOR_SOURCE "not published yet: this binary must not be served publicly")
+  message(WARNING "TMWA_VENDOR_SOURCE is not set: this patched server does not say where its source is. "
+    "Under AGPLv3 section 13 it must not be offered to users over a network until it does.")
+endif()
 
 # Convenience
 set(VERSION_STRING "TMWA ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH} dev${PROJECT_VERSION_TWEAK} +${VENDOR_POINT} (${VENDOR_NAME})")
