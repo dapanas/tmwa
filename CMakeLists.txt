@@ -110,7 +110,7 @@ set(VENDOR_NAME Carmana)
 # an integer. At a minimum, please try to make it nonzero if you have
 # any non-upstream patches (unconditionally nonzero is also okay).
 # (If your revision 0 package has patches ... please be nicer to upstream)
-set(VENDOR_POINT 5)
+set(VENDOR_POINT 6)
 # URL where the source may be found (after searching for version number).
 # See AGPLv3 section 13
 # This build carries patches, so the upstream URL is not where its source is:
